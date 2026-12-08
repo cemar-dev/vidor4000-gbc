@@ -15,59 +15,21 @@ on:
 jobs:
   build-bitstream:
     runs-on: ubuntu-22.04
+    container:
+      image: didiermalenfant/quartus:18.1-lite
 
     steps:
       - name: 1. Scarica il codice del repository
         uses: actions/checkout@v4
 
-      - name: 2. Installa librerie Linux richieste da Quartus 18.1
+      - name: 2. Compila progetto FPGA e genera .rbf + app.ttf
         run: |
-          sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y \
-            wget curl tar bzip2 unzip dos2unix python3 file \
-            libc6:i386 libncurses5:i386 libstdc++6:i386 \
-            libxft2:i386 libxext6:i386 libpng16-16 \
-            libxtst6:i386 libxi6:i386
-
-      - name: 3. Scarica e installa Quartus Prime Lite 18.1.0.625 (Cyclone 10 LP)
-        run: |
-          mkdir -p /tmp/quartus_dl
-          cd /tmp/quartus_dl
-
-          # Prova URL diretti ufficiali 18.1.0.625 (.tar completo o ib_installers con referer Intel)
-          for URL in \
-            "https://downloads.intel.com/akdlm/software/acdsinst/18.1std/625/ib_tar/Quartus-lite-18.1.0.625-linux.tar" \
-            "https://fpgasoftware.intel.com/18.1/?edition=lite&platform=linux&download_manager=direct"; do
-            echo "Tentativo download da: $URL"
-            curl -L -f -A "Mozilla/5.0" -e "https://www.intel.com/" "$URL" -o quartus_pkg || true
-            if [ -f quartus_pkg ] && ! file quartus_pkg | grep -qi "HTML"; then
-              echo "Pacchetto binario valido trovato!"
-              break
-            fi
-            rm -f quartus_pkg
-          done
-
-          if [ ! -f quartus_pkg ]; then
-            echo "ERRORE: Intel ha bloccato il download diretto senza login per 18.1."
-            exit 1
-          fi
-
-          tar -xf quartus_pkg
-          ./setup.sh --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
-          rm -rf /tmp/quartus_dl
-
-      - name: 4. Compila progetto FPGA e genera .rbf + app.ttf
-        env:
-          QUARTUS_ROOTDIR: /home/runner/intelFPGA_lite/18.1/quartus
-        run: |
-          export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$PATH"
           cd "${{ github.event.inputs.project_dir }}"
           quartus_sh --flow compile "${{ github.event.inputs.project_name }}"
           quartus_cpf -c "output_files/${{ github.event.inputs.project_name }}.sof" "output_files/${{ github.event.inputs.project_name }}.rbf"
           python3 -c "rev=lambda b:int(f'{b:08b}'[::-1],2); data=open('output_files/${{ github.event.inputs.project_name }}.rbf','rb').read(); out=bytes(rev(b) for b in data); open('output_files/app.ttf','w').write(',\n'.join(', '.join(f'0x{b:02X}' for b in out[i:i+16]) for i in range(0,len(out),16))+'\n')"
 
-      - name: 5. Salva bitstream (.rbf, .sof, app.ttf) negli Artifacts
+      - name: 3. Salva bitstream (.rbf, .sof, app.ttf) negli Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: vidor4000-gbc-bitstream
