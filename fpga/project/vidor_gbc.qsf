@@ -24,15 +24,15 @@ set_global_assignment -name VERILOG_FILE ../rtl/vidor_gbc_top.v
 set_location_assignment PIN_E2 -to iCLK_48M
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to iCLK_48M
 
-# Uscita HDMI (TMDS Differenziale)
+# Uscita HDMI ufficiale MKR Vidor 4000 (TMDS Differenziale Emulato 3.3V)
 set_location_assignment PIN_R16 -to oHDMI_TX[0]
-set_location_assignment PIN_P15 -to oHDMI_TX[1]
-set_location_assignment PIN_T15 -to oHDMI_TX[2]
-set_location_assignment PIN_R14 -to oHDMI_CLK
-set_instance_assignment -name IO_STANDARD "LVDS" -to oHDMI_TX[0]
-set_instance_assignment -name IO_STANDARD "LVDS" -to oHDMI_TX[1]
-set_instance_assignment -name IO_STANDARD "LVDS" -to oHDMI_TX[2]
-set_instance_assignment -name IO_STANDARD "LVDS" -to oHDMI_CLK
+set_location_assignment PIN_K15 -to oHDMI_TX[1]
+set_location_assignment PIN_J15 -to oHDMI_TX[2]
+set_location_assignment PIN_N15 -to oHDMI_CLK
+set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_TX[0]
+set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_TX[1]
+set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_TX[2]
+set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_CLK
 
 # Interfaccia SPI tra SAMD21 (Master) e FPGA (Slave) su bus condiviso
 set_location_assignment PIN_H1 -to iSPI_SCK
