@@ -36,9 +36,9 @@ jobs:
           cd /tmp/quartus_dl
           BASE_URL="https://github.com/${{ github.repository }}/releases/download/quartus-18.1"
           for PART in 001 002 003 004; do
-            curl -fL "$BASE_URL/QuartusLiteSetup.7z.$PART" -o "QuartusLiteSetup.7z.$PART"
+            curl -fL "$BASE_URL/Quartus-lite-18.1.0.625-linux.7z.$PART" -o "Quartus-lite-18.1.0.625-linux.7z.$PART"
           done
-          7z x QuartusLiteSetup.7z.001
+          7z x Quartus-lite-18.1.0.625-linux.7z.001
           chmod +x QuartusLiteSetup-18.1.0.625-linux.run
           ./QuartusLiteSetup-18.1.0.625-linux.run --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
           rm -rf /tmp/quartus_dl
