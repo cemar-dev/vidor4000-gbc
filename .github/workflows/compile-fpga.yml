@@ -39,8 +39,12 @@ jobs:
             curl -fL "$BASE_URL/Quartus-lite-18.1.0.625-linux.7z.$PART" -o "Quartus-lite-18.1.0.625-linux.7z.$PART"
           done
           7z x Quartus-lite-18.1.0.625-linux.7z.001
-          chmod +x QuartusLiteSetup-18.1.0.625-linux.run
-          ./QuartusLiteSetup-18.1.0.625-linux.run --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
+          rm -f Quartus-lite-18.1.0.625-linux.7z.*
+
+          INSTALLER=$(find /tmp/quartus_dl -type f \( -name "QuartusLiteSetup*.run" -o -name "setup.sh" \) | head -n 1)
+          echo "Installer trovato in: $INSTALLER"
+          chmod +x "$INSTALLER"
+          "$INSTALLER" --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
           rm -rf /tmp/quartus_dl
 
       - name: 4. Compila progetto FPGA e genera .rbf + app.ttf
