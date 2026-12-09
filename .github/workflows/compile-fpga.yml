@@ -30,7 +30,7 @@ jobs:
             libxft2:i386 libxext6:i386 libpng16-16 \
             libxtst6:i386 libxi6:i386
 
-      - name: 3. Installa Quartus 18.1 Lite dalla Release GitHub (.7z)
+      - name: 3. Installa Quartus 18.1 Lite dalla Release GitHub
         run: |
           mkdir -p /tmp/quartus_dl
           cd /tmp/quartus_dl
@@ -41,7 +41,8 @@ jobs:
           7z x Quartus-lite-18.1.0.625-linux.7z.001
           rm -f Quartus-lite-18.1.0.625-linux.7z.*
 
-          INSTALLER=$(find /tmp/quartus_dl -type f \( -name "QuartusLiteSetup*.run" -o -name "setup.sh" \) | head -n 1)
+          # Cerca direttamente QuartusLiteSetup dentro components/ (ignora setup.sh così installa solo Cyclone 10 LP)
+          INSTALLER=$(find /tmp/quartus_dl -type f -name "QuartusLiteSetup*.run" | head -n 1)
           echo "Installer trovato in: $INSTALLER"
           chmod +x "$INSTALLER"
           "$INSTALLER" --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
