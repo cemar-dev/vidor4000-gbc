@@ -41,7 +41,15 @@ jobs:
           7z x Quartus-lite-18.1.0.625-linux.7z.001
           rm -f Quartus-lite-18.1.0.625-linux.7z.*
 
-          # Cerca direttamente QuartusLiteSetup dentro components/ (ignora setup.sh così installa solo Cyclone 10 LP)
+          # Scompatta il file .tar estratto da 7z (che contiene components/ e setup.sh)
+          TAR_FILE=$(find /tmp/quartus_dl -maxdepth 2 -type f -name "*.tar" | head -n 1)
+          if [ -n "$TAR_FILE" ]; then
+            echo "Estrazione archivio: $TAR_FILE"
+            tar -xf "$TAR_FILE"
+            rm -f "$TAR_FILE"
+          fi
+
+          # Lancia direttamente QuartusLiteSetup dentro components/ (installa solo Quartus 18.1 + Cyclone 10 LP)
           INSTALLER=$(find /tmp/quartus_dl -type f -name "QuartusLiteSetup*.run" | head -n 1)
           echo "Installer trovato in: $INSTALLER"
           chmod +x "$INSTALLER"
