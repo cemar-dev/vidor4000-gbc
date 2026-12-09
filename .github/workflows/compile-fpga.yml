@@ -1,4 +1,4 @@
-name: Compila Bitstream Vidor 4000 (Quartus Lite)
+name: Compila Bitstream Vidor 4000 (Quartus 18.1)
 
 on:
   workflow_dispatch:
@@ -20,31 +20,34 @@ jobs:
       - name: 1. Scarica il codice del repository
         uses: actions/checkout@v4
 
-      - name: 2. Installa librerie Linux richieste da Quartus
+      - name: 2. Installa librerie Linux richieste da Quartus 18.1
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y \
-            wget curl tar bzip2 unzip dos2unix python3 \
+            wget curl tar bzip2 unzip dos2unix python3 p7zip-full \
             libc6:i386 libncurses5:i386 libstdc++6:i386 \
             libxft2:i386 libxext6:i386 libpng16-16 \
             libxtst6:i386 libxi6:i386
 
-      - name: 3. Scarica e installa Quartus Prime Lite 23.1std (Cyclone 10 LP)
+      - name: 3. Installa Quartus 18.1 Lite dalla Release GitHub (.7z)
         run: |
           mkdir -p /tmp/quartus_dl
           cd /tmp/quartus_dl
-          curl -fL "https://downloads.intel.com/akdlm/software/acdsinst/23.1std/991/ib_installers/QuartusLiteSetup-23.1std.0.991-linux.run" -o QuartusLiteSetup.run
-          curl -fL "https://downloads.intel.com/akdlm/software/acdsinst/23.1std/991/ib_installers/cyclone10lp-23.1std.0.991.qdz" -o cyclone10lp.qdz
-          chmod +x QuartusLiteSetup.run
-          ./QuartusLiteSetup.run --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/23.1std"
+          BASE_URL="https://github.com/${{ github.repository }}/releases/download/quartus-18.1"
+          for PART in 001 002 003 004; do
+            curl -fL "$BASE_URL/QuartusLiteSetup.7z.$PART" -o "QuartusLiteSetup.7z.$PART"
+          done
+          7z x QuartusLiteSetup.7z.001
+          chmod +x QuartusLiteSetup-18.1.0.625-linux.run
+          ./QuartusLiteSetup-18.1.0.625-linux.run --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
           rm -rf /tmp/quartus_dl
 
       - name: 4. Compila progetto FPGA e genera .rbf + app.ttf
         env:
-          QUARTUS_ROOTDIR: /home/runner/intelFPGA_lite/23.1std/quartus
+          QUARTUS_ROOTDIR: /home/runner/intelFPGA_lite/18.1/quartus
         run: |
-          export PATH="$HOME/intelFPGA_lite/23.1std/quartus/bin:$PATH"
+          export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$PATH"
           cd "${{ github.event.inputs.project_dir }}"
           quartus_sh --flow compile "${{ github.event.inputs.project_name }}"
           quartus_cpf -c "output_files/${{ github.event.inputs.project_name }}.sof" "output_files/${{ github.event.inputs.project_name }}.rbf"
