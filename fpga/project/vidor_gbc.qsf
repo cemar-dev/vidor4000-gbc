@@ -1,41 +1,47 @@
+# ==============================================================================
+# File di configurazione Quartus Prime per Arduino MKR Vidor 4000
+# Target FPGA: Intel Cyclone 10 LP (10CL016YU256C8G)
+# ==============================================================================
+
 set_global_assignment -name FAMILY "Cyclone 10 LP"
 set_global_assignment -name DEVICE 10CL016YU256C8G
 set_global_assignment -name TOP_LEVEL_ENTITY vidor_gbc_top
-set_global_assignment -name ORIGINAL_QUARTUS_VERSION 18.1.0
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 20.1.1
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
-set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
-set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
-set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
-set_global_assignment -name NOMINAL_CORE_SUPPLY_VOLTAGE 1.2V
+
+# Generazione automatica del file .rbf per caricamento da microSD / JTAG
+set_global_assignment -name GENERATE_RBF_FILE ON
+set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
+
+# File sorgente Verilog del progetto
+set_global_assignment -name VERILOG_FILE vidor_gbc_top.v
+set_global_assignment -name VERILOG_FILE hdmi_tmds_ddr.v
+
+# Impostazioni elettriche e pin non usati
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
-
-# Sblocca i pin DCLK (H1) e DATA0 (H2) come I/O regolari dopo il boot della FPGA
-set_global_assignment -name ENABLE_JTAG_PIN_SHARING ON
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
 set_global_assignment -name CYCLONEII_RESERVE_NCEO_AFTER_CONFIGURATION "USE AS REGULAR IO"
-set_global_assignment -name RESERVE_FLASH_NCE_AFTER_CONFIGURATION "USE AS REGULAR IO"
-set_global_assignment -name RESERVE_DATA0_AFTER_CONFIGURATION "USE AS REGULAR IO"
-set_global_assignment -name RESERVE_DATA1_AFTER_CONFIGURATION "USE AS REGULAR IO"
-set_global_assignment -name RESERVE_DCLK_AFTER_CONFIGURATION "USE AS REGULAR IO"
 
-# Sorgenti Verilog
-set_global_assignment -name VERILOG_FILE ../rtl/vidor_gbc_top.v
+# ==============================================================================
+# Clock principale 48 MHz dal microcontrollore SAMD21
+# ==============================================================================
+set_location_assignment PIN_E2 -to iCLK
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to iCLK
 
-# Clock principale 48 MHz proveniente dal SAMD21
-set_location_assignment PIN_E2 -to iCLK_48M
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to iCLK_48M
-
-# Uscita HDMI ufficiale MKR Vidor 4000 (TMDS Differenziale Emulato 3.3V)
+# ==============================================================================
+# Uscite Video Micro-HDMI (Differenziali LVDS -> Quartus abbina R15, K16, J16, N16)
+# ==============================================================================
 set_location_assignment PIN_R16 -to oHDMI_TX[0]
 set_location_assignment PIN_K15 -to oHDMI_TX[1]
 set_location_assignment PIN_J15 -to oHDMI_TX[2]
 set_location_assignment PIN_N15 -to oHDMI_CLK
-set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_TX[0]
-set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_TX[1]
-set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_TX[2]
-set_instance_assignment -name IO_STANDARD "LVDS_E_3R" -to oHDMI_CLK
 
-# Interfaccia SPI tra SAMD21 (Master) e FPGA (Slave) su bus condiviso
-set_location_assignment PIN_H1 -to iSPI_SCK
-set_location_assignment PIN_H2 -to iSPI_MOSI
-set_location_assignment PIN_J2 -to oSPI_MISO
-set_location_assignment PIN_J1 -to iSPI_CS
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[0]
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[1]
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[2]
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_CLK
+
+# ==============================================================================
+# Vincoli temporali (SDC)
+# ==============================================================================
+set_global_assignment -name SDC_FILE vidor_gbc.sdc
