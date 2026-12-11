@@ -14,7 +14,7 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 set_global_assignment -name GENERATE_RBF_FILE ON
 set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
 
-# File sorgente Verilog del progetto (in fpga/rtl/)
+# File sorgente Verilog del progetto
 set_global_assignment -name VERILOG_FILE ../rtl/vidor_gbc_top.v
 
 # Impostazioni elettriche e pin non usati
@@ -23,10 +23,10 @@ set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-ST
 set_global_assignment -name CYCLONEII_RESERVE_NCEO_AFTER_CONFIGURATION "USE AS REGULAR IO"
 
 # ==============================================================================
-# Clock principale 48 MHz dal microcontrollore SAMD21
+# Clock principale 48 MHz dal SAMD21 (Nome porta esatto: iCLK_48M)
 # ==============================================================================
-set_location_assignment PIN_E2 -to iCLK
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to iCLK
+set_location_assignment PIN_E2 -to iCLK_48M
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to iCLK_48M
 
 # ==============================================================================
 # Uscite Video Micro-HDMI (Differenziali LVDS -> Quartus abbina R15, K16, J16, N16)
