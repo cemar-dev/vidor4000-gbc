@@ -3,6 +3,11 @@ name: Verifica generazione Qsys Vidor
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - test-vidorbitstream-build
+    paths:
+      - '.github/workflows/verify-vidor-qsys.yml'
 
 permissions:
   contents: read
