@@ -8,7 +8,7 @@ module vidor_gbc_top (
     input  wire       iSPI_CS
 );
 
-    // 1. PLL: genera 25 MHz (pixel clock 640x480) e 250 MHz (serializzatore TMDS 10x) da 48 MHz
+    // 1. PLL: genera 25 MHz (pixel clock) e 125 MHz (serializzatore DDR 5x = 250 Mbps) da 48 MHz
     wire clk_pix;
     wire clk_tmds;
     wire pll_locked;
@@ -20,7 +20,7 @@ module vidor_gbc_top (
         .clk0_multiply_by(25),
         .clk0_divide_by(48),            // 25.0 MHz pixel clock
         .clk1_multiply_by(125),
-        .clk1_divide_by(24),            // 250.0 MHz TMDS 10x clock
+        .clk1_divide_by(48),            // 125.0 MHz DDR clock (2 bit/ciclo = 250 Mbps)
         .width_clock(5)
     ) main_pll (
         .inclk({1'b0, iCLK_48M}),
@@ -28,7 +28,7 @@ module vidor_gbc_top (
         .locked(pll_locked)
     );
 
-    // 2. Ricevitore SPI Slave: riceve il byte dei tasti del controller dal SAMD21
+    // 2. Ricevitore SPI Slave
     reg [7:0] joypad_reg = 8'hFF;
     reg [7:0] spi_shift  = 8'h00;
     reg [2:0] spi_cnt    = 3'd0;
@@ -41,7 +41,7 @@ module vidor_gbc_top (
 
         if (cs_sync[2]) begin
             spi_cnt <= 3'd0;
-        end else if (sck_sync[2:1] == 2'b01) begin // Fronte di salita SCK
+        end else if (sck_sync[2:1] == 2'b01) begin
             spi_shift <= {spi_shift[6:0], iSPI_MOSI};
             spi_cnt   <= spi_cnt + 3'd1;
             if (spi_cnt == 3'd7)
@@ -51,7 +51,7 @@ module vidor_gbc_top (
 
     assign oSPI_MISO = 1'b0;
 
-    // 3. Generatore sincronismi VGA/HDMI 640x480 @ 60Hz (area attiva 160x144 scalata 4x)
+    // 3. Generatore sincronismi VGA/HDMI 640x480 @ 60Hz
     reg [9:0] h_cnt = 10'd0;
     reg [9:0] v_cnt = 10'd0;
 
@@ -68,7 +68,7 @@ module vidor_gbc_top (
     wire hsync  = (h_cnt >= 10'd656) && (h_cnt < 10'd752);
     wire vsync  = (v_cnt >= 10'd490) && (v_cnt < 10'd492);
 
-    // Coordinate native Game Boy Color (160x144) scalate 3x al centro (480x432)
+    // Area Game Boy Color (160x144 scalata 3x = 480x432 centrata)
     wire in_gbc_screen = (h_cnt >= 10'd80) && (h_cnt < 10'd560) &&
                          (v_cnt >= 10'd24) && (v_cnt < 10'd456);
 
@@ -76,35 +76,42 @@ module vidor_gbc_top (
     wire [7:0] green = in_gbc_screen ? (v_cnt[7:0] ^ {joypad_reg[7:4], 4'h0}) : 8'h1C;
     wire [7:0] blue  = in_gbc_screen ? 8'hA0 : 8'h28;
 
-    // 4. Encoder TMDS (DVI/HDMI)
+    // 4. Encoder TMDS 8b/10b
     wire [9:0] tmds_r, tmds_g, tmds_b;
-    tmds_encoder enc_r (.clk(clk_pix), .vd(red),   .cd(2'b00),        .vde(active), .tmds(tmds_r));
-    tmds_encoder enc_g (.clk(clk_pix), .vd(green), .cd(2'b00),        .vde(active), .tmds(tmds_g));
+    tmds_encoder enc_r (.clk(clk_pix), .vd(red),   .cd(2'b00),         .vde(active), .tmds(tmds_r));
+    tmds_encoder enc_g (.clk(clk_pix), .vd(green), .cd(2'b00),         .vde(active), .tmds(tmds_g));
     tmds_encoder enc_b (.clk(clk_pix), .vd(blue),  .cd({vsync,hsync}), .vde(active), .tmds(tmds_b));
 
-    reg [3:0] mod10 = 4'd0;
+    // Serializzatore DDR a 5 stati (2 bit per ciclo @ 125 MHz = 250 Mbps)
+    reg [2:0] mod5 = 3'd0;
     reg [9:0] sh_r = 0, sh_g = 0, sh_b = 0, sh_c = 0;
 
     always @(posedge clk_tmds) begin
-        if (mod10 == 4'd9) begin
-            mod10 <= 4'd0;
-            sh_r  <= tmds_r;
-            sh_g  <= tmds_g;
-            sh_b  <= tmds_b;
-            sh_c  <= 10'b0000011111;
+        if (mod5 == 3'd4) begin
+            mod5 <= 3'd0;
+            sh_r <= tmds_r;
+            sh_g <= tmds_g;
+            sh_b <= tmds_b;
+            sh_c <= 10'b0000011111;
         end else begin
-            mod10 <= mod10 + 4'd1;
-            sh_r  <= {1'b0, sh_r[9:1]};
-            sh_g  <= {1'b0, sh_g[9:1]};
-            sh_b  <= {1'b0, sh_b[9:1]};
-            sh_c  <= {1'b0, sh_c[9:1]};
+            mod5 <= mod5 + 3'd1;
+            sh_r <= {2'b00, sh_r[9:2]};
+            sh_g <= {2'b00, sh_g[9:2]};
+            sh_b <= {2'b00, sh_b[9:2]};
+            sh_c <= {2'b00, sh_c[9:2]};
         end
     end
 
-    assign oHDMI_TX[2] = sh_r[0];
-    assign oHDMI_TX[1] = sh_g[0];
-    assign oHDMI_TX[0] = sh_b[0];
-    assign oHDMI_CLK   = sh_c[0];
+    // Uscite DDR hardware Cyclone 10 LP (ALTDDIO_OUT)
+    altddio_out #(
+        .intended_device_family("Cyclone 10 LP"),
+        .width(4)
+    ) hdmi_ddio (
+        .outclock(clk_tmds),
+        .datain_h({sh_r[0], sh_g[0], sh_b[0], sh_c[0]}),
+        .datain_l({sh_r[1], sh_g[1], sh_b[1], sh_c[1]}),
+        .dataout({oHDMI_TX[2], oHDMI_TX[1], oHDMI_TX[0], oHDMI_CLK})
+    );
 
 endmodule
 
