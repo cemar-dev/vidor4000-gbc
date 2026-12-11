@@ -12,47 +12,79 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Scarica sorgenti VidorBitstream ufficiali
+      - name: Checkout progetto GBC
+        uses: actions/checkout@v4
+
+      - name: Scarica sorgenti VidorBitstream
         uses: actions/checkout@v4
         with:
           repository: vidor-libraries/VidorBitstream
           ref: release
           path: VidorBitstream
 
-      - name: Verifica presenza progetto Qsys
+      - name: Installa dipendenze
         run: |
-          cd VidorBitstream
-          test -f projects/MKRVIDOR4000_graphics/project/MKRVIDOR4000_graphics_lite_sys.qsys
-          echo "File Qsys originale trovato."
-          echo "Submoduli dichiarati:"
-          cat .gitmodules
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y \
+            wget curl tar bzip2 unzip p7zip-full \
+            libc6:i386 libncurses5:i386 libstdc++6:i386 \
+            libxft2:i386 libxext6:i386 libxtst6:i386 libxi6:i386
 
-      - name: Elenca componenti IP del progetto
+      - name: Scarica e installa Quartus 18.1 Lite
         run: |
-          cd VidorBitstream
-          find projects/MKRVIDOR4000_graphics -maxdepth 4 -type f \
-            \( -name "*.ipx" -o -name "*.qsys" -o -name "*.qip" \) \
-            -print
+          mkdir -p /tmp/quartus_dl
+          cd /tmp/quartus_dl
 
-      - name: Pubblica rapporto
-        if: always()
+          BASE_URL="https://github.com/${{ github.repository }}/releases/download/quartus-18.1"
+
+          for PART in 001 002 003 004; do
+            curl -fL "$BASE_URL/Quartus-lite-18.1.0.625-linux.7z.$PART" \
+              -o "Quartus-lite-18.1.0.625-linux.7z.$PART"
+          done
+
+          7z x Quartus-lite-18.1.0.625-linux.7z.001
+
+          TAR_FILE=$(find /tmp/quartus_dl -type f -name "*.tar" | head -n 1)
+          test -n "$TAR_FILE"
+          tar -xf "$TAR_FILE" -C /tmp/quartus_dl
+
+          INSTALLER=$(find /tmp/quartus_dl -type f -name "QuartusLiteSetup*.run" | head -n 1)
+          test -n "$INSTALLER"
+          chmod +x "$INSTALLER"
+
+          "$INSTALLER" \
+            --mode unattended \
+            --unattendedmodeui none \
+            --accept_eula 1 \
+            --installdir "$HOME/intelFPGA_lite/18.1"
+
+      - name: Verifica strumenti Quartus e Qsys
         run: |
-          mkdir -p rapporto
-          {
-            echo "VERIFICA QSYS VIDOR"
-            echo "Data: $(date -u)"
-            echo "Repository: vidor-libraries/VidorBitstream"
-            echo "Branch: release"
-            echo ""
-            echo "Questa verifica controlla i sorgenti e le dipendenze."
-            echo "NON esegue Quartus."
-            echo "NON genera un bitstream."
-            echo "NON modifica la scheda Arduino."
-          } > rapporto/rapporto.txt
+          export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$HOME/intelFPGA_lite/18.1/quartus/sopc_builder/bin:$PATH"
+          quartus_sh --version
+          qsys-generate --help
 
-      - name: Carica rapporto
+      - name: Genera sistema Qsys originale Vidor
+        run: |
+          export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$HOME/intelFPGA_lite/18.1/quartus/sopc_builder/bin:$PATH"
+
+          cd VidorBitstream/projects/MKRVIDOR4000_graphics
+
+          mkdir -p build
+          cp -r project/* build/
+
+          qsys-generate \
+            --synthesis=VERILOG \
+            build/MKRVIDOR4000_graphics_lite_sys.qsys \
+            2>&1 | tee qsys-generation.log
+
+      - name: Carica risultati e log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vidor-qsys-verification
-          path: rapporto/rapporto.txt
+          name: vidor-qsys-generation-report
+          path: |
+            VidorBitstream/projects/MKRVIDOR4000_graphics/build/
+            VidorBitstream/projects/MKRVIDOR4000_graphics/qsys-generation.log
+          if-no-files-found: warn
