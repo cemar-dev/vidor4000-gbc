@@ -1,21 +1,22 @@
 # ==============================================================================
-# File di configurazione Quartus Prime per Arduino MKR Vidor 4000
+# File di configurazione Quartus Prime 18.1 per Arduino MKR Vidor 4000
 # Target FPGA: Intel Cyclone 10 LP (10CL016YU256C8G)
 # ==============================================================================
 
 set_global_assignment -name FAMILY "Cyclone 10 LP"
 set_global_assignment -name DEVICE 10CL016YU256C8G
 set_global_assignment -name TOP_LEVEL_ENTITY vidor_gbc_top
-set_global_assignment -name ORIGINAL_QUARTUS_VERSION 20.1.1
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 18.1.0
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 
-# Generazione automatica del file .rbf per caricamento da microSD / JTAG
+# Generazione automatica del file .rbf per caricamento da microSD
 set_global_assignment -name GENERATE_RBF_FILE ON
 set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
 
-# File sorgente Verilog del progetto
-set_global_assignment -name VERILOG_FILE vidor_gbc_top.v
-set_global_assignment -name VERILOG_FILE hdmi_tmds_ddr.v
+# File sorgente Verilog del progetto (una cartella sopra rispetto a fpga/project/)
+set_global_assignment -name VERILOG_FILE ../vidor_gbc_top.v
+set_global_assignment -name VERILOG_FILE ../hdmi_tmds_ddr.v
 
 # Impostazioni elettriche e pin non usati
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
@@ -44,4 +45,4 @@ set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_CLK
 # ==============================================================================
 # Vincoli temporali (SDC)
 # ==============================================================================
-set_global_assignment -name SDC_FILE vidor_gbc.sdc
+set_global_assignment -name SDC_FILE ../vidor_gbc.sdc
