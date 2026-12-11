@@ -14,9 +14,8 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 set_global_assignment -name GENERATE_RBF_FILE ON
 set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
 
-# File sorgente Verilog del progetto (una cartella sopra rispetto a fpga/project/)
-set_global_assignment -name VERILOG_FILE ../vidor_gbc_top.v
-set_global_assignment -name VERILOG_FILE ../hdmi_tmds_ddr.v
+# File sorgente Verilog del progetto (in fpga/rtl/)
+set_global_assignment -name VERILOG_FILE ../rtl/vidor_gbc_top.v
 
 # Impostazioni elettriche e pin non usati
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
@@ -41,8 +40,3 @@ set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[0]
 set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[1]
 set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[2]
 set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_CLK
-
-# ==============================================================================
-# Vincoli temporali (SDC)
-# ==============================================================================
-set_global_assignment -name SDC_FILE ../vidor_gbc.sdc
