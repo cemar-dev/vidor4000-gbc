@@ -1,0 +1,58 @@
+
+name: Verifica generazione Qsys Vidor
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-qsys:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Scarica sorgenti VidorBitstream ufficiali
+        uses: actions/checkout@v4
+        with:
+          repository: vidor-libraries/VidorBitstream
+          ref: release
+          path: VidorBitstream
+
+      - name: Verifica presenza progetto Qsys
+        run: |
+          cd VidorBitstream
+          test -f projects/MKRVIDOR4000_graphics/project/MKRVIDOR4000_graphics_lite_sys.qsys
+          echo "File Qsys originale trovato."
+          echo "Submoduli dichiarati:"
+          cat .gitmodules
+
+      - name: Elenca componenti IP del progetto
+        run: |
+          cd VidorBitstream
+          find projects/MKRVIDOR4000_graphics -maxdepth 4 -type f \
+            \( -name "*.ipx" -o -name "*.qsys" -o -name "*.qip" \) \
+            -print
+
+      - name: Pubblica rapporto
+        if: always()
+        run: |
+          mkdir -p rapporto
+          {
+            echo "VERIFICA QSYS VIDOR"
+            echo "Data: $(date -u)"
+            echo "Repository: vidor-libraries/VidorBitstream"
+            echo "Branch: release"
+            echo ""
+            echo "Questa verifica controlla i sorgenti e le dipendenze."
+            echo "NON esegue Quartus."
+            echo "NON genera un bitstream."
+            echo "NON modifica la scheda Arduino."
+          } > rapporto/rapporto.txt
+
+      - name: Carica rapporto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidor-qsys-verification
+          path: rapporto/rapporto.txt
