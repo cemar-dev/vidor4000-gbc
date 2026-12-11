@@ -1,0 +1,94 @@
+
+name: Verifica sorgenti FPGA Vidor originale
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-vidor-sources:
+    name: Controlla dipendenze VidorBitstream
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout progetto GBC
+        uses: actions/checkout@v4
+
+      - name: Recupera sorgenti VidorBitstream ufficiali
+        run: |
+          git clone --depth 1 --branch release https://github.com/vidor-libraries/VidorBitstream.git vidorbitstream
+
+      - name: Verifica progetto Graphics Lite e dipendenze
+        shell: bash
+        run: |
+          set -u
+          cd vidorbitstream
+          REPORT="$GITHUB_WORKSPACE/vidor-original-preflight.txt"
+
+          {
+            echo "VERIFICA SORGENTI VIDORBITSTREAM"
+            echo "Branch: release"
+            echo
+
+            echo "1) File principali del progetto Graphics Lite"
+            for f in \
+              projects/MKRVIDOR4000_graphics/project/MKRVIDOR4000_graphics_lite.qpf \
+              projects/MKRVIDOR4000_graphics/project/MKRVIDOR4000_graphics_lite.qsf \
+              projects/MKRVIDOR4000_graphics/project/MKRVIDOR4000_graphics_lite_sys.qsys \
+              projects/MKRVIDOR4000_graphics/rtl/MKRVIDOR4000_graphics_top.v \
+              constraints/MKRVIDOR4000/vidor_s_pins.qsf \
+              constraints/MKRVIDOR4000/vidor_s.sdc \
+              ip/SYSTEM_PLL/rtl/SYSTEM_PLL.qip \
+              ip/DVI_OUT/rtl/DVI_OUT.qip; do
+              if [ -f "$f" ]; then
+                echo "PRESENTE: $f"
+              else
+                echo "MANCANTE: $f"
+              fi
+            done
+
+            echo
+            echo "2) Submoduli dichiarati dal repository"
+            if [ -f .gitmodules ]; then
+              cat .gitmodules
+              echo
+              while read -r key path; do
+                module="${key#submodule.}"
+                module="${module%.path}"
+                url=$(git config -f .gitmodules --get "submodule.$module.url" || true)
+                https_url=$(printf '%s' "$url" | sed -E 's#^git@github.com:#https://github.com/#; s#\.git$##')
+                if [ -n "$https_url" ] && git ls-remote "$https_url" HEAD >/dev/null 2>&1; then
+                  echo "ACCESSIBILE: $path ($https_url)"
+                else
+                  echo "NON ACCESSIBILE SENZA PERMESSI O NON PUBBLICO: $path ($https_url)"
+                fi
+              done < <(git config -f .gitmodules --get-regexp 'submodule\..*\.path' || true)
+            else
+              echo "Nessun file .gitmodules"
+            fi
+
+            echo
+            echo "3) Riferimenti alle dipendenze"
+            grep -RniE 'LAUNCHER_INTERNAL|enable_sw_package SIGN|QIP_FILE|\.qip' \
+              projects/MKRVIDOR4000_graphics/project \
+              projects/MKRVIDOR4000_graphics/software \
+              TOOLS/scripts/build_all.sh \
+              TOOLS/scripts/build_launcher.sh 2>/dev/null | head -n 100 || true
+
+            echo
+            echo "4) Nota ufficiale del repository"
+            grep -n -A 2 -B 2 'does not contain full source code' README.md || true
+
+            echo
+            echo "ESITO"
+            echo "Questa verifica NON esegue Quartus e NON produce un bitstream."
+          } | tee "$REPORT"
+
+      - name: Pubblica rapporto di verifica
+        uses: actions/upload-artifact@v4
+        with:
+          name: vidor-original-preflight-report
+          path: vidor-original-preflight.txt
+          if-no-files-found: error
