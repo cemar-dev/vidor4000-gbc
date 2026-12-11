@@ -1,7 +1,7 @@
 
 # ==============================================================================
-# Arduino MKR Vidor 4000 - Game Boy Color
-# Intel Cyclone 10 LP - 10CL016YU256C8G
+# VIDOR GBC - Arduino MKR Vidor 4000
+# FPGA: Intel Cyclone 10 LP 10CL016YU256C8G
 # Quartus Prime Lite 18.1
 # ==============================================================================
 
@@ -12,12 +12,36 @@ set_global_assignment -name ORIGINAL_QUARTUS_VERSION 18.1.0
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 
-# File sorgenti
+# ==============================================================================
+# SORGENTI RTL
+# ==============================================================================
+
 set_global_assignment -name VERILOG_FILE ../rtl/vidor_gbc_top.v
 
-# Pin non utilizzati
-set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
+# ==============================================================================
+# CLOCK PRINCIPALE 48 MHz
+# ==============================================================================
 
-# Clock principale 48 MHz
 set_location_assignment PIN_E2 -to iCLK_48M
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to iCLK_48M
+
+# ==============================================================================
+# USCITE HDMI - PIN POSITIVI DELLE COPPIE TMDS
+# ==============================================================================
+
+set_location_assignment PIN_J15 -to oHDMI_TX[0]
+set_location_assignment PIN_K15 -to oHDMI_TX[1]
+set_location_assignment PIN_P16 -to oHDMI_TX[2]
+set_location_assignment PIN_N15 -to oHDMI_CLK
+
+# Standard elettrico da verificare con il progetto di riferimento Vidor
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[0]
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[1]
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX[2]
+set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_CLK
+
+# ==============================================================================
+# PIN NON UTILIZZATI
+# ==============================================================================
+
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
