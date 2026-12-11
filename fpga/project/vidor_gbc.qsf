@@ -9,6 +9,9 @@ set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
 set_global_assignment -name NOMINAL_CORE_SUPPLY_VOLTAGE 1.2V
 set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
 
+# Comprime il bitstream per ridurre la dimensione di .rbf / app.ttf e velocizzare l'upload USB
+set_global_assignment -name GENERATE_COMPRESSED_SOF ON
+
 # Sblocca i pin DCLK (H1) e DATA0 (H2) come I/O regolari dopo il boot della FPGA
 set_global_assignment -name ENABLE_JTAG_PIN_SHARING ON
 set_global_assignment -name CYCLONEII_RESERVE_NCEO_AFTER_CONFIGURATION "USE AS REGULAR IO"
