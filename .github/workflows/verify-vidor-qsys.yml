@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y \
             wget curl tar bzip2 unzip p7zip-full \
             libc6:i386 libncurses5:i386 libstdc++6:i386 \
-            libxft2:i386 libxext6:i386 libxtst6:i386 libxi6:i386
+            libxft2:i386 libxext6:i386 libxtst6:i386 libxi6:i386 dos2unix
 
       - name: Scarica e installa Quartus 18.1 Lite
         run: |
@@ -64,6 +64,13 @@ jobs:
             --accept_eula 1 \
             --installdir "$HOME/intelFPGA_lite/18.1"
 
+      - name: Applica patch ufficiali Vidor a Quartus
+        run: |
+          export QUARTUS_ROOTDIR="$HOME/intelFPGA_lite/18.1/quartus"
+          export PATH="$QUARTUS_ROOTDIR/bin:$QUARTUS_ROOTDIR/sopc_builder/bin:$PATH"
+          cd VidorBitstream
+          bash TOOLS/scripts/apply_quartus_patches.sh
+
       - name: Verifica strumenti Quartus e Qsys
         run: |
           export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$HOME/intelFPGA_lite/18.1/quartus/sopc_builder/bin:$PATH"
@@ -72,7 +79,9 @@ jobs:
 
       - name: Genera sistema Qsys originale Vidor
         run: |
-          export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$HOME/intelFPGA_lite/18.1/quartus/sopc_builder/bin:$PATH"
+          set -euo pipefail
+          export QUARTUS_ROOTDIR="$HOME/intelFPGA_lite/18.1/quartus"
+          export PATH="$QUARTUS_ROOTDIR/bin:$QUARTUS_ROOTDIR/sopc_builder/bin:$PATH"
 
           cd VidorBitstream/projects/MKRVIDOR4000_graphics
 
