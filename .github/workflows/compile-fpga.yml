@@ -1,73 +1,86 @@
-name: Compila Bitstream Vidor 4000 (Quartus 18.1)
+
+name: Compila FPGA Vidor 4000
 
 on:
   workflow_dispatch:
-    inputs:
-      project_dir:
-        description: 'Cartella del progetto Quartus (es. fpga/project)'
-        required: true
-        default: 'fpga/project'
-      project_name:
-        description: 'Nome file .qpf senza estensione (es. vidor_gbc)'
-        required: true
-        default: 'vidor_gbc'
 
 jobs:
   build-bitstream:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: 1. Scarica il codice del repository
+      - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: 2. Installa librerie Linux richieste da Quartus 18.1
+      - name: Installa dipendenze
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y \
-            wget curl tar bzip2 unzip dos2unix python3 p7zip-full \
+            wget curl tar bzip2 unzip p7zip-full \
             libc6:i386 libncurses5:i386 libstdc++6:i386 \
-            libxft2:i386 libxext6:i386 libpng16-16 \
-            libxtst6:i386 libxi6:i386
+            libxft2:i386 libxext6:i386 libxtst6:i386 libxi6:i386
 
-      - name: 3. Installa Quartus 18.1 Lite dalla Release GitHub
+      - name: Scarica Quartus 18.1
         run: |
           mkdir -p /tmp/quartus_dl
           cd /tmp/quartus_dl
-          BASE_URL="https://github.com/${{ github.repository }}/releases/download/quartus-18.1"
-          for PART in 001 002 003 004; do
-            curl -fL "$BASE_URL/Quartus-lite-18.1.0.625-linux.7z.$PART" -o "Quartus-lite-18.1.0.625-linux.7z.$PART"
-          done
-          7z x Quartus-lite-18.1.0.625-linux.7z.001
-          rm -f Quartus-lite-18.1.0.625-linux.7z.*
 
-          # Scompatta il file .tar estratto da 7z (che contiene components/ e setup.sh)
-          TAR_FILE=$(find /tmp/quartus_dl -maxdepth 2 -type f -name "*.tar" | head -n 1)
-          if [ -n "$TAR_FILE" ]; then
-            echo "Estrazione archivio: $TAR_FILE"
-            tar -xf "$TAR_FILE"
-            rm -f "$TAR_FILE"
+          BASE_URL="https://github.com/${{ github.repository }}/releases/download/quartus-18.1"
+
+          for PART in 001 002 003 004; do
+            curl -fL "$BASE_URL/Quartus-lite-18.1.0.625-linux.7z.$PART" \
+              -o "Quartus-lite-18.1.0.625-linux.7z.$PART"
+          done
+
+          7z x Quartus-lite-18.1.0.625-linux.7z.001
+
+          TAR_FILE=$(find /tmp/quartus_dl -type f -name "*.tar" | head -n 1)
+
+          if [ -z "$TAR_FILE" ]; then
+            echo "Archivio TAR non trovato"
+            exit 1
           fi
 
-          # Lancia direttamente QuartusLiteSetup dentro components/ (installa solo Quartus 18.1 + Cyclone 10 LP)
-          INSTALLER=$(find /tmp/quartus_dl -type f -name "QuartusLiteSetup*.run" | head -n 1)
-          echo "Installer trovato in: $INSTALLER"
-          chmod +x "$INSTALLER"
-          "$INSTALLER" --mode unattended --unattendedmodeui none --accept_eula 1 --installdir "$HOME/intelFPGA_lite/18.1"
-          rm -rf /tmp/quartus_dl
+          tar -xf "$TAR_FILE" -C /tmp/quartus_dl
 
-      - name: 4. Compila progetto FPGA e genera .rbf compresso + app.ttf
-        env:
-          QUARTUS_ROOTDIR: /home/runner/intelFPGA_lite/18.1/quartus
+          INSTALLER=$(find /tmp/quartus_dl -type f -name "QuartusLiteSetup*.run" | head -n 1)
+
+          if [ -z "$INSTALLER" ]; then
+            echo "Installer Quartus non trovato"
+            exit 1
+          fi
+
+          chmod +x "$INSTALLER"
+
+          "$INSTALLER" \
+            --mode unattended \
+            --unattendedmodeui none \
+            --accept_eula 1 \
+            --installdir "$HOME/intelFPGA_lite/18.1"
+
+      - name: Verifica Quartus
         run: |
           export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$PATH"
-          cd "${{ github.event.inputs.project_dir }}"
-          quartus_sh --flow compile "${{ github.event.inputs.project_name }}"
-          quartus_cpf -c -o bitstream_compression=on "output_files/${{ github.event.inputs.project_name }}.sof" "output_files/${{ github.event.inputs.project_name }}.rbf"
-          python3 -c "rev=lambda b:int(f'{b:08b}'[::-1],2); data=open('output_files/${{ github.event.inputs.project_name }}.rbf','rb').read(); out=bytes(rev(b) for b in data); open('output_files/app.ttf','w').write(',\n'.join(', '.join(f'0x{b:02X}' for b in out[i:i+16]) for i in range(0,len(out),16))+'\n')"
+          quartus_sh --version
 
-      - name: 5. Salva bitstream (.rbf, .sof, app.ttf) negli Artifacts
+      - name: Compila progetto FPGA
+        run: |
+          export PATH="$HOME/intelFPGA_lite/18.1/quartus/bin:$PATH"
+
+          cd fpga/project
+
+          quartus_sh --flow compile vidor_gbc
+
+      - name: Salva risultati compilazione
+        if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: vidor4000-gbc-bitstream
-          path: "${{ github.event.inputs.project_dir }}/output_files/"
+          name: vidor4000-gbc-build
+          path: |
+            fpga/project/output_files/*.sof
+            fpga/project/output_files/*.rbf
+            fpga/project/output_files/*.map.rpt
+            fpga/project/output_files/*.fit.rpt
+            fpga/project/output_files/*.sta.rpt
+          if-no-files-found: warn
