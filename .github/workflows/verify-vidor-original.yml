@@ -2,6 +2,9 @@
 name: Verifica sorgenti FPGA Vidor originale
 
 on:
+  push:
+    branches:
+      - test-vidorbitstream-build
   workflow_dispatch:
 
 permissions:
